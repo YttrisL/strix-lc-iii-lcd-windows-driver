@@ -1,0 +1,6 @@
+CompileFlags:
+  Remove: [-fmodule-file=*, -fmodule-output=*]
+Diagnostics:
+  UnusedIncludes: None
+  MissingIncludes: None
+  Suppress: [module_odr_violation_record]

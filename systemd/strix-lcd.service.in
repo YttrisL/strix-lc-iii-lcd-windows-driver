@@ -1,0 +1,10 @@
+[Unit]
+Description=CPU temperature on the ASUS ROG Strix LC III LCD
+
+[Service]
+ExecStart=@CMAKE_INSTALL_FULL_BINDIR@/strix-lcd-daemon
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
