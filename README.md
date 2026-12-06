@@ -57,13 +57,18 @@ HID interface 1, report ID `0xEC`, 64-byte reports. Reverse-engineered from Armo
 | Report | Meaning |
 |---|---|
 | `ec 99` → `ec 19 01` | Status. Armoury Crate sends it before every `5f` |
-| `ec 5f 00 00` + name (18 bytes, zero-padded) + value + unit (UTF-8) | Sensor text, rendered by the firmware. Armoury Crate sends it every 5 s |
-| `ec 11 c6 11 30 01 00 22 11 03 01` | Clock, decimal digits written as hex: month, day, weekday, hh, mm, ss |
-| `ec 5e`, `ec 5d`, `ec 51` | Colors, display mode, unknown. Not used yet |
+| `ec 5f 00 SS` + name (18 bytes, zero-padded) + value + unit (UTF-8) | Sensor text in slot `SS` (`00` first, `01` second), rendered by the firmware. Armoury Crate sends it every 5 s |
+| `ec 11 c6 MM DD WD 00 hh mm ss` | Clock, decimal digits written as hex. `WD`: ISO weekday |
+| `ec 5e 00 00 LL 00 BG` + 3 × `[title font, title RGB, value font, value RGB]` | Hardware monitor style. `LL`: `00` single, `01` dual. `BG`: built-in background (0–2). Fonts: `00`/`01`. The three blocks are identical in every capture |
+| `ec 5d 00 01 MM XX BG 00 00 DD` | Display mode. `MM`: `21` hardware monitor, `22`/`08` clock faces, `14` animation. `BG`: built-in background. `DD`: carousel duration (s) |
+| `ec 51 XX` | Sent after `5d`: `1f` for hardware monitor and clocks, `14` for animation |
+| `ec dc` → `ec 5c 00 …` / `ec 5c 01 …` | Read / write settings. Bytes 3–4: rotation in degrees (LE16). Bytes 5, 9, 15: brightness (0–100) |
+| `ec 71 01 01`, `ec 72 01 01`, `ec 73 01`, `ec 7f 02 <size LE16>`, bulk, `ec 73 ff` | Custom background upload: a 480×480 JPEG sent raw over the bulk endpoint `0x02` in 4096-byte chunks, zero-padded |
 | `ec 82` → `ec 02` + string | Firmware version (`AXLC2-S5F9-0104`) |
 | `ec d0` → `ec 50 …` | Unknown info (`0103`) |
 
-The firmware draws the screen: in this mode no image data goes through the bulk interface (interface 0).
+- A display change only takes effect after the full sequence Armoury Crate sends on Apply: `dc`, `11`, `5e`, `5d`, `51`. A lone `5e` is ignored.
+- The firmware draws text, clocks and built-in backgrounds itself; the bulk interface (interface 0) is only used to upload custom images.
 
 ## Design decisions
 
