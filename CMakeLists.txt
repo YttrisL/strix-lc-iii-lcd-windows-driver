@@ -10,6 +10,18 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 include(GNUInstallDirs)
+include(FetchContent)
+
+# ==========================================================
+# nlohmann_json (system package when available)
+# ==========================================================
+FetchContent_Declare(
+  nlohmann_json
+  URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz
+  SYSTEM
+  FIND_PACKAGE_ARGS 3.11
+)
+FetchContent_MakeAvailable(nlohmann_json)
 
 # ==========================================================
 # Warning / sanitizer flags (own targets only)
@@ -32,7 +44,7 @@ target_sources(StrixLcd_Lib PUBLIC
   FILE_SET CXX_MODULES FILES ${STRIX_MODULES}
 )
 target_include_directories(StrixLcd_Lib PUBLIC include)
-target_link_libraries(StrixLcd_Lib PUBLIC StrixLcd_Flags)
+target_link_libraries(StrixLcd_Lib PUBLIC StrixLcd_Flags nlohmann_json::nlohmann_json ${CMAKE_DL_LIBS})
 
 # ==========================================================
 # Daemon executable

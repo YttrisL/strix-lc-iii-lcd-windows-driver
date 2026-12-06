@@ -12,15 +12,14 @@ export module StrixLcd.Hardware.Hwmon;
 export namespace StrixLcd::Hardware {
   class Hwmon {
     private: static constexpr std::string_view Root_Path = "/sys/class/hwmon";
-    private: static constexpr std::string_view Cpu_Driver = "k10temp";
-    private: static constexpr std::string_view Cpu_Input = "temp1_input";
+    private: static constexpr std::string_view Temperature_Input = "temp1_input";
 
-    public: static std::filesystem::path FindCpuSensor (const std::filesystem::path& root = Root_Path) {
+    public: static std::filesystem::path Find (std::string_view driver, const std::filesystem::path& root = Root_Path) {
       for (const auto& entry : std::filesystem::directory_iterator(root)) {
-        if (ReadLine(entry.path() / "name") == Cpu_Driver) return entry.path() / Cpu_Input;
+        if (ReadLine(entry.path() / "name") == driver) return entry.path() / Temperature_Input;
       }
 
-      throw std::runtime_error(std::format("{} sensor not found in {}", Cpu_Driver, root.string()));
+      throw std::runtime_error(std::format("{} sensor not found in {}", driver, root.string()));
     }
 
     public: static double ReadCelsius (const std::filesystem::path& sensor) {

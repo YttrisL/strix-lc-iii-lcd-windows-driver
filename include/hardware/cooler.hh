@@ -11,5 +11,6 @@ namespace StrixLcd::Hardware {
     std::string name;
     std::string value;
     std::string unit;
+    uint8_t slot = 0;
   };
 }

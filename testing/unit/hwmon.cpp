@@ -30,23 +30,18 @@ namespace {
   };
 }
 
-TEST_F(FakeHwmon, FindsK10tempAmongOtherSensors) {
+TEST_F(FakeHwmon, FindsDriverAmongOtherSensors) {
   Add("hwmon0", "nvme", "35900");
   Add("hwmon1", "k10temp", "71750");
   Add("hwmon2", "nct6798", "37000");
 
-  const auto sensor = Hwmon::FindCpuSensor(root);
-  EXPECT_EQ(sensor, root / "hwmon1" / "temp1_input");
-  EXPECT_DOUBLE_EQ(Hwmon::ReadCelsius(sensor), 71.75);
+  const auto cpu = Hwmon::Find("k10temp", root);
+  EXPECT_EQ(cpu, root / "hwmon1" / "temp1_input");
+  EXPECT_DOUBLE_EQ(Hwmon::ReadCelsius(cpu), 71.75);
+  EXPECT_DOUBLE_EQ(Hwmon::ReadCelsius(Hwmon::Find("nvme", root)), 35.9);
 }
 
-TEST_F(FakeHwmon, MissingK10tempFailsFast) {
+TEST_F(FakeHwmon, MissingDriverFailsFast) {
   Add("hwmon0", "nvme", "35900");
-  EXPECT_THROW(Hwmon::FindCpuSensor(root), std::runtime_error);
-}
-
-TEST(Hwmon, ReadsRealCpuSensor) {
-  const double celsius = Hwmon::ReadCelsius(Hwmon::FindCpuSensor());
-  EXPECT_GT(celsius, 0.0);
-  EXPECT_LT(celsius, 110.0);
+  EXPECT_THROW(Hwmon::Find("k10temp", root), std::runtime_error);
 }

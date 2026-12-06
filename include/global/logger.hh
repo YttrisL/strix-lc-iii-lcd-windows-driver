@@ -9,7 +9,7 @@
 
 namespace StrixLcd {
   enum class ELogLevel  : uint8_t { Info, Warn, Error };
-  enum class ELogDomain : uint8_t { System, Hardware };
+  enum class ELogDomain : uint8_t { System, Hardware, Config };
 
   class Logger {
     public: template <typename ... Args>
@@ -45,6 +45,7 @@ namespace StrixLcd {
       switch (domain) {
         case ELogDomain::System:   return "system";
         case ELogDomain::Hardware: return "hardware";
+        case ELogDomain::Config:   return "config";
       }
 
       return "unknown";

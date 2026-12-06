@@ -1,13 +1,15 @@
 # strix-lcd
 
-Linux support for the LCD of the **ASUS ROG Strix LC III LCD** AIO cooler (USB `0b05:1b4f`). Shows the CPU temperature on the pump screen without Armoury Crate or a Windows VM.
+Linux support for the LCD of the **ASUS ROG Strix LC III LCD** AIO cooler (USB `0b05:1b4f`). Shows CPU, GPU and NVMe temperatures on the pump screen without Armoury Crate or a Windows VM.
 
-> Status: early. The daemon shows the CPU temperature (`k10temp`, AMD). A desktop app to pick sensors and colors is planned.
+> Status: early. The daemon is configured through a JSON file. A desktop app to edit it is planned.
 
 ## Requirements
 
-- Linux with `hidraw`, AMD CPU (`k10temp`)
+- Linux with `hidraw`
+- Sensors: AMD CPU (`k10temp`), NVMe (`nvme`), NVIDIA GPU through NVML (`libnvidia-ml.so.1`, shipped with the driver, loaded only when a GPU sensor is configured)
 - CMake ≥ 3.28, Ninja, Clang with C++26 modules support (tested: Clang 23, CMake 4.5)
+- nlohmann_json ≥ 3.11 (downloaded at configure time when not installed)
 - GoogleTest, only for tests (`-DSTRIX_BUILD_TESTS=OFF` skips them)
 
 ## Install from source
@@ -26,6 +28,35 @@ systemctl --user enable --now ~/.local/lib/systemd/user/strix-lcd.service
 - The udev rule gives the logged-in user access to the cooler (`uaccess`), so the daemon runs without root.
 - Logs: `journalctl --user -u strix-lcd -f`
 
+## Configuration
+
+`$XDG_CONFIG_HOME/strix-lcd/config.json` (default `~/.config/strix-lcd/config.json`). Every key is optional; changes apply within 2 s, no restart needed.
+
+```json
+{
+  "mode": "monitor",
+  "sensors": [{ "label": "CPU", "source": "cpu" }, { "label": "GPU", "source": "gpu" }],
+  "style": { "titleColor": "#ffffff", "titleFont": 1, "valueColor": "#ffffff", "valueFont": 0 },
+  "background": 2,
+  "clockFace": 0,
+  "brightness": 30,
+  "rotation": 0
+}
+```
+
+| Key | Values | Default |
+|---|---|---|
+| `mode` | `monitor`, `clock`, `animation` | `monitor` |
+| `sensors` | 1 or 2 entries; two split the screen. `label` ≤ 18 bytes, `source`: `cpu`, `gpu`, `nvme` | `[{ "label": "CPU", "source": "cpu" }]` |
+| `style` | Colors `#rrggbb`, fonts `0`/`1` (monitor mode) | white, `1`, white, `0` |
+| `background` | Built-in background `0`–`2` (monitor mode) | `2` |
+| `clockFace` | `0`–`3` (clock mode) | `0` |
+| `brightness` | `0`–`100` | `30` |
+| `rotation` | `0`, `90`, `180`, `270` | `0` |
+
+- Missing file: defaults. Invalid file at startup: the daemon logs the error and exits. Invalid file while running: the previous config stays and a warning is logged.
+- An unreadable sensor shows `--`.
+
 ## Development
 
 | Command | Does |
@@ -41,13 +72,16 @@ Stop the service before `scripts/dev.sh`: both would write to the cooler.
 | Path | Responsibility |
 |---|---|
 | `src/main.cpp` | Entry point |
-| `src/core/daemon.cppm` | Loop: reads the CPU temperature, sends it every 2 s, reconnects after unplug or suspend |
-| `src/hardware/cooler.cppm` | Finds the cooler's `hidraw` node and sends reports |
-| `src/hardware/hwmon.cppm` | Finds and reads `k10temp` |
+| `src/config.cppm` | Loads and validates the config file, reloads it when it changes |
+| `src/core/daemon.cppm` | Loop: applies the config on start, reconnect or change; sends the sensors every 2 s |
+| `src/core/sensors.cppm` | Reads the temperature of a configured `source` |
+| `src/hardware/cooler.cppm` | Finds the cooler's `hidraw` node and sends report sequences |
+| `src/hardware/hwmon.cppm` | Finds and reads `hwmon` sensors (`k10temp`, `nvme`) |
+| `src/hardware/nvidia.cppm` | Reads the GPU temperature through NVML, loaded with `dlopen` |
 | `src/utils/packets.cppm` | Builds HID reports (pure) |
 | `src/consts/` | Protocol constants and display settings |
-| `include/` | Types and logger, mirroring `src/` |
-| `testing/unit/` | GoogleTest. `cooler.cpp` talks to the real device and is skipped when it is absent |
+| `include/` | Types, JSON mapping (`schemas/`) and logger, mirroring `src/` |
+| `testing/unit/` | GoogleTest. Reports are checked byte for byte against Armoury Crate captures. Hardware tests read the real sensors and cooler and skip what is absent |
 | `scripts/vm.sh`, `scripts/capture.sh` | Windows VM with USB passthrough and `usbmon` capture, to reverse more features |
 
 ## Protocol
@@ -72,7 +106,9 @@ HID interface 1, report ID `0xEC`, 64-byte reports. Reverse-engineered from Armo
 
 ## Design decisions
 
-- The firmware renders the text, so the daemon only sends two 65-byte reports every 2 s: 4.5 MB RSS, ~0 % CPU.
+- The firmware renders the text, so the daemon only sends two 65-byte reports per sensor every 2 s: ~0 % CPU, 4.6 MB RSS with CPU/NVMe sensors.
+- GPU temperature through NVML instead of spawning `nvidia-smi` every 2 s; NVML adds ~22 MB of private memory, so it is loaded only when a GPU sensor is configured.
+- The config is applied as Armoury Crate does on Apply (full sequence), because the firmware ignores partial updates.
 - User service: starts at login and runs without root thanks to the `uaccess` udev rule.
 - C++26 modules, static classes with `static inline` state, types in `include/`.
 

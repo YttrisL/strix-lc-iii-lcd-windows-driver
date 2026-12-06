@@ -2,18 +2,23 @@
 
 #include <format>
 
+#include "config.hh"
 #include "hardware/cooler.hh"
 
+import StrixLcd.Config;
+import StrixLcd.Core.Sensors;
 import StrixLcd.Hardware.Cooler;
-import StrixLcd.Hardware.Hwmon;
 
+using StrixLcd::Config;
+using StrixLcd::ESource;
+using StrixLcd::Core::Sensors;
 using StrixLcd::Hardware::Cooler;
-using StrixLcd::Hardware::Hwmon;
 
-TEST(Cooler, ShowsRealTemperatureOnDevice) {
+TEST(Cooler, AppliesUserConfigAndShowsTemperatureOnDevice) {
   if (!Cooler::FindDevice()) GTEST_SKIP() << "cooler not connected";
 
-  const double celsius = Hwmon::ReadCelsius(Hwmon::FindCpuSensor());
-  EXPECT_NO_THROW(Cooler::ShowSensor({ .name = "CPU", .value = std::format("{:.1f}", celsius), .unit = "°C" }));
+  Config::Initialize();
+  EXPECT_NO_THROW(Cooler::Apply(Config::Current));
+  EXPECT_NO_THROW(Cooler::ShowSensor({ .name = "CPU", .value = std::format("{:.1f}", Sensors::ReadCelsius(ESource::Cpu)), .unit = "°C" }));
   Cooler::Close();
 }
