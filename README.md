@@ -4,6 +4,19 @@ Linux support for the LCD of the **ASUS ROG Strix LC III LCD** AIO cooler (USB `
 
 > Status: early. The daemon is configured through a JSON file. A desktop app to edit it is planned.
 
+## Windows port (created by Claude)
+
+The [`windows/`](windows/README.md) folder is a **Windows port** of this daemon: the same LCD, the same config file and display modes, **without Armoury Crate**. It was created by **Claude** (Anthropic's AI model, through Claude Code) working with the owner of this clone, who ran every test on a real cooler. The Linux code above is unchanged and is the work of sebastian-leandro; the port is a derivative of it and carries the same GPL-3.0 license.
+
+How it was made:
+
+1. **Ported from the Linux sources**: the protocol constants, the report builders, the config schema and validation and the daemon loop were translated from C++ to C# (built with the compiler that ships in Windows, no SDK).
+2. **Windows-specific parts written new**: HID and WinUSB access, the AMD CPU temperature through the PawnIO driver, the NVIDIA GPU through NVML, the NVMe temperature through a storage query, a tray app and a boot-time installer (a SYSTEM scheduled task).
+3. **Checked against Armoury Crate's real traffic**: the self-tests compare the reports byte for byte with USB captures of Armoury Crate talking to the cooler, then the owner ran each step on the hardware and reported what the LCD did.
+4. **Custom pictures reverse-engineered from captures**: a USB capture of Armoury Crate uploading and showing a picture gave the upload sequence and the three flag bytes that select a stored picture. That is how the port gets a plain black background, which the built-in animated backgrounds cannot give. It is written up in [`windows/docs/custom-background.md`](windows/docs/custom-background.md), and it also applies to the Linux protocol.
+
+Limits: tested on **one** cooler (firmware `AXLC2-S5F9-0105`). The boot-time installer and the corrected picture upload have not been run on real hardware yet. Build and install steps are in the [Windows README](windows/README.md#quick-start).
+
 ## Requirements
 
 - Linux with `hidraw`
