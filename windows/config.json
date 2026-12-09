@@ -1,0 +1,12 @@
+{
+  "mode": "monitor",
+  "sensors": [
+    { "label": "CPU", "source": "cpu" },
+    { "label": "GPU", "source": "gpu" }
+  ],
+  "style": { "titleColor": "#ffffff", "titleFont": 1, "valueColor": "#ffffff", "valueFont": 0 },
+  "customPicture": true,
+  "background": 0,
+  "brightness": 30,
+  "rotation": 270
+}

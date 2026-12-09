@@ -4,3 +4,9 @@ compile_commands.json
 .vscode/
 vm/
 captures/
+windows/bin/
+windows/obj/
+windows/capture/
+windows/tools/*.exe
+*.pcap
+*.pcapng
